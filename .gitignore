@@ -1,0 +1,6 @@
+*.v
+*.gds
+*.lef
+
+__pycache__/
+.venv

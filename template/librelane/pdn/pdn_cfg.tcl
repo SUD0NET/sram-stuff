@@ -215,3 +215,4 @@ add_pdn_connect \
 #     # Config for 5V SRAM
 #     source [file join [file dirname [info script]] "pdn_5v_sram.tcl"]
 # }
+source [file join [file dirname [info script]] "pdn_TestChip.tcl"]
