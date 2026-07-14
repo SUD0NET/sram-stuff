@@ -60,8 +60,8 @@ wheels = [
 
 [[package]]
 name = "c4m-flexmem"
-version = "0.1.1.dev110+gbad6c5d"
-source = { git = "https://gitlab.com/Chips4Makers/c4m-flexmem.git?rev=dev_SRAM#bad6c5de617659000da4fc38d2c819920c351a9f" }
+version = "0.1.1.dev111+gdaf8826"
+source = { git = "https://gitlab.com/Chips4Makers/c4m-flexmem.git?rev=dev_SRAM#daf88264311d7df2e0c36274c2e5c4895bb8205c" }
 dependencies = [
     { name = "c4m-flexcell" },
     { name = "pdkmaster" },
@@ -69,8 +69,8 @@ dependencies = [
 
 [[package]]
 name = "c4m-pdk-gf180mcu"
-version = "0.0.12.dev23+g34a7aae"
-source = { git = "https://gitlab.com/Chips4Makers/c4m-pdk-gf180mcu.git?rev=dev#34a7aaecdf0d8ac8930daecc0cef1b47e71a42a6" }
+version = "0.0.12.dev24+gfd99f6c"
+source = { git = "https://gitlab.com/Chips4Makers/c4m-pdk-gf180mcu.git?rev=dev#fd99f6c548c3afefc9401958f4c4c111f0e6342a" }
 dependencies = [
     { name = "c4m-flexcell" },
     { name = "pdkmaster" },

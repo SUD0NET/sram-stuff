@@ -1,0 +1,435 @@
+meta:
+  version: 3
+  flow: Chip
+  substituting_steps:
+
+    # Render the layout after sealring insertion
+    KLayout.Render: null
+    +KLayout.SealRing: KLayout.Render
+
+    # Disable KLayout DRC
+    #KLayout.DRC: null
+    #Checker.KLayoutDRC: null
+
+    # Disable KLayout antenna check
+    #KLayout.Antenna: null
+    #Checker.KLayoutAntenna: null
+
+    # Disable KLayout density check
+    #KLayout.Density: null
+    #Checker.KLayoutDensity: null
+
+    # Save time during development
+    # Enable for sign-off
+    #OpenROAD.IRDropReport: null
+    #Magic.DRC: null
+    #Checker.MagicDRC: null
+    #KLayout.XOR: null
+    #Netgen.LVS: null
+    #Checker.LVS: null
+
+DESIGN_NAME: chip_top
+VERILOG_FILES:
+- dir::../../verilog/chip_top.sv
+- dir::../../verilog/TestChipR.v
+- dir::../../views/TestChipR_Blocks.v
+
+# Enable plugin for better SystemVerilog support
+# USE_SLANG: True
+# SLANG_ARGUMENTS: ['--keep-hierarchy']
+
+# Slightly smaller file sizes
+PRIMARY_GDSII_STREAMOUT_TOOL: klayout
+
+# SDC files
+PNR_SDC_FILE: dir::chip_top_TestChip.sdc
+SIGNOFF_SDC_FILE: dir::chip_top_TestChip.sdc
+FALLBACK_SDC: dir::chip_top_TestChip.sdc
+
+# Power / ground nets
+VDD_NETS:
+- VDD
+GND_NETS:
+- VSS
+
+# We need to add gf180mcu_fd_io__bi_24t
+# due to the unused Y output for output only pads
+IGNORE_DISCONNECTED_MODULES:
+- gf180mcu_fd_io__bi_24t
+- gf180mcu_ws_ip__qrcode_id
+- gf180mcu_ws_ip__shuttle_id
+- gf180mcu_ws_ip__project_id
+- gf180mcu_ws_ip__logo
+- gf180mcu_ws_ip__marker
+
+# Overfix hold violations
+PL_RESIZER_HOLD_SLACK_MARGIN: 0.35
+GRT_RESIZER_HOLD_SLACK_MARGIN: 0.3
+
+# Increase density for more 
+# logic on your die
+PL_TARGET_DENSITY_PCT: 35
+GRT_ALLOW_CONGESTION: true
+
+# Allow a larger Y displacement
+PL_MAX_DISPLACEMENT_Y: 200
+
+# Fix antenna violations after DRT
+DRT_ANTENNA_REPAIR_ITERS: 10
+DRT_ANTENNA_REPAIR_MARGIN: 10 # %
+
+# PDN
+PDN_CFG: dir::pdn/pdn_cfg.tcl
+PDN_ENABLE_PINS: False
+
+# PDN - Straps
+PDN_VWIDTH: 5
+PDN_HWIDTH: 5
+PDN_VSPACING: 1
+PDN_HSPACING: 1
+PDN_VPITCH: 75
+PDN_HPITCH: 75
+
+# PDN - Core ring
+PDN_CORE_RING: True
+# Maximum metal width without slotting: 30um
+PDN_CORE_RING_VWIDTH: 25
+PDN_CORE_RING_HWIDTH: 25
+PDN_CORE_RING_CONNECT_TO_PADS: True
+PDN_CORE_VERTICAL_LAYER: Metal4
+PDN_CORE_HORIZONTAL_LAYER: Metal3
+PDN_CORE_RING_CONNECT_TO_PAD_LAYERS: [Metal2]
+
+# Do not error on magic DRC violations
+# Note: Passing magic DRC is not required for the submission.
+# However, it is recommended to fix or carefully review all violations.
+ERROR_ON_MAGIC_DRC: False
+
+# Prevent false positive DRC errors in I/O cells
+MAGIC_GDS_FLATGLOB:
+# For contacts
+- "*_CDNS_*"
+# Foundry provided SRAMs
+- "*$$*"
+- "M1_N*"
+- "M1_P*"
+- "M2_M1*"
+- "M3_M2*"
+- "nmos_5p0*"
+- "nmos_1p2*"
+- "pmos_5p0*"
+- "pmos_1p2*"
+- "via1_*"
+- "ypass_gate*"
+- "G_ring_*"
+# These additional cells must be flattened to get rid of 3.3V devices
+# (DUALGATE drawn into high-level cells)
+- "dcap_103*"
+- "din_*"
+- "mux821_*"
+- "rdummy_*"
+- "pmoscap_*"
+- "xdec_*"
+- "ypredec*"
+- "xpredec*"
+- "prexdec_*"
+- "xdec8_*"
+- "xdec16_*"
+- "xdec32_*"
+- "sa_*"
+
+# Since we cannot meet the minimum density limit on Metal2,
+# ignore active metal on previous and subsequent layers
+# (DM.5_DM.7 and DM.4_DM.6). Dummy metal is moved to active
+# metal during the precheck.
+KLAYOUT_FILLER_OPTIONS:
+  Metal2_ignore_active: true
+
+# Because we have multiple power pads for one power domain
+MAGIC_EXT_UNIQUE: notopports
+
+# Image render settings
+KLAYOUT_RENDER_RESOLUTION: 2048
+KLAYOUT_RENDER_OVERSAMPLING: 3
+KLAYOUT_PROPERTIES: dir::gf180mcu_render.lyp
+
+# DRC settings
+# A high number of workers increases RAM usage,
+# but can significantly improve the performance.
+# workers * threads should equal the available
+# hardware threads for a best possible utilization.
+
+KLAYOUT_DRC_THREADS: 1
+
+EXTRA_EXCLUDED_CELLS: ["gf180mcu_fd_sc_mcu7t5v0__dly*"]
+DESIGN_REPAIR_MAX_WIRE_LENGTH: 150 # um
+
+# "max" equals max hardware threads
+KLAYOUT_DRC_OPTIONS:
+  decks: "all,-antenna,-density,-cup" # disable CUP for now
+  variant: ref::$PDK
+  workers: max
+
+KLAYOUT_DENSITY_OPTIONS:
+  decks: "density"
+  variant: ref::$PDK
+  workers: max
+
+KLAYOUT_ANTENNA_OPTIONS:
+  decks: "antenna"
+  variant: ref::$PDK
+  workers: max
+
+MACROS:
+  ## wafer.space stuff
+
+  # required: will be replaced with actual content
+  gf180mcu_ws_ip__qrcode_id:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__qrcode_id/gds/gf180mcu_ws_ip__qrcode_id.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__qrcode_id/lef/gf180mcu_ws_ip__qrcode_id.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__qrcode_id/vh/gf180mcu_ws_ip__qrcode_id.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__qrcode_id/lib/gf180mcu_ws_ip__qrcode_id.lib
+    instances:
+      qrcode_id:
+        location: [26, 26]
+        orientation: N
+
+  # required: will be replaced with actual content
+  gf180mcu_ws_ip__shuttle_id:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__shuttle_id/gds/gf180mcu_ws_ip__shuttle_id.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__shuttle_id/lef/gf180mcu_ws_ip__shuttle_id.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__shuttle_id/vh/gf180mcu_ws_ip__shuttle_id.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__shuttle_id/lib/gf180mcu_ws_ip__shuttle_id.lib
+    instances:
+      shuttle_id:
+        location: [26, 175.6]
+        orientation: E
+
+  # required: will be replaced with actual content
+  gf180mcu_ws_ip__project_id:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__project_id/gds/gf180mcu_ws_ip__project_id.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__project_id/lef/gf180mcu_ws_ip__project_id.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__project_id/vh/gf180mcu_ws_ip__project_id.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__project_id/lib/gf180mcu_ws_ip__project_id.lib
+    instances:
+      project_id:
+        location: [175.6, 26]
+        orientation: N
+
+  # required: top right corner marker
+  gf180mcu_ws_ip__marker:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__marker/gds/gf180mcu_ws_ip__marker.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__marker/lef/gf180mcu_ws_ip__marker.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__marker/vh/gf180mcu_ws_ip__marker.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__marker/lib/gf180mcu_ws_ip__marker.lib
+    instances:
+      marker:
+        location: ["expr::($DIE_AREA[2] - (245 + 36))", "expr::($DIE_AREA[3] - (245 + 36))"]
+        orientation: N
+
+  gf180mcu_ws_ip__logo:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__logo/gds/gf180mcu_ws_ip__logo.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__logo/lef/gf180mcu_ws_ip__logo.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__logo/lib/gf180mcu_ws_ip__logo.lib
+    instances:
+      wafer_space_logo:
+        location: [26, "expr::$DIE_AREA[3] - 169.25"]
+        orientation: N
+
+  SP6TRBlock_128x8:
+    gds:
+      - dir::../../views/TestChipR_Blocks.gds
+    lef:
+      - dir::../../views/TestChipR_Blocks.lef
+    instances:
+      core.sp1.mem:
+        location: [900, 1000]
+        orientation: W
+
+  SP6TRBlock_256x16:
+    gds:
+      - dir::../../views/TestChipR_Blocks.gds
+    lef:
+      - dir::../../views/TestChipR_Blocks.lef
+    instances:
+      core.sp2.mem:
+        location: [900, 1300]
+        orientation: W
+
+  SP6TRBlock_512x32:
+    gds:
+      - dir::../../views/TestChipR_Blocks.gds
+    lef:
+      - dir::../../views/TestChipR_Blocks.lef
+    instances:
+      core.sp3.mem:
+        location: [900, 1700]
+        orientation: W
+
+  DP8TRBlock_128x8:
+    gds:
+      - dir::../../views/TestChipR_Blocks.gds
+    lef:
+      - dir::../../views/TestChipR_Blocks.lef
+    instances:
+      core.dp1.mem:
+        location: [900, 2400]
+        orientation: W
+
+  DP8TRBlock_256x16:
+    gds:
+      - dir::../../views/TestChipR_Blocks.gds
+    lef:
+      - dir::../../views/TestChipR_Blocks.lef
+    instances:
+      core.dp2.mem:
+        location: [900, 2800]
+        orientation: W
+
+  DP8TRBlock_512x32:
+    gds:
+      - dir::../../views/TestChipR_Blocks.gds
+    lef:
+      - dir::../../views/TestChipR_Blocks.lef
+    instances:
+      core.dp3.mem:
+        location: [900, 3350]
+        orientation: W
+
+PDN_MACRO_CONNECTIONS:
+- "core.sp1.mem VDD VSS vdd vss"
+- "core.sp2.mem VDD VSS vdd vss"
+- "core.sp3.mem VDD VSS vdd vss"
+- "core.dp1.mem VDD VSS vdd vss"
+- "core.dp2.mem VDD VSS vdd vss"
+- "core.dp3.mem VDD VSS vdd vss"
+
+
+# Specify the pad instances for the padring overriding default ones
+
+PAD_SOUTH: [
+    d32h_clk_iopad,
+    "dvss_pads\\[8\\].pad",
+    "dvdd_pads\\[8\\].pad",
+
+    "dvss_pads\\[0\\].pad",
+    "dvdd_pads\\[0\\].pad",
+    
+    "dvss_pads\\[9\\].pad",
+    "dvdd_pads\\[9\\].pad",
+    port2_clk_iopad,
+]
+
+PAD_EAST: [
+    clk1_iopad,
+    clk2_iopad,
+    
+    "dvss_pads\\[1\\].pad",
+    "dvdd_pads\\[1\\].pad",
+    
+    "a_pads\\[0\\].pad",
+    "a_pads\\[1\\].pad",
+    "a_pads\\[2\\].pad",
+    "a_pads\\[3\\].pad",
+    "a_pads\\[4\\].pad",
+    "a_pads\\[5\\].pad",
+    "a_pads\\[6\\].pad",
+    "a_pads\\[7\\].pad",
+    "a_pads\\[8\\].pad",
+    
+    "dvss_pads\\[2\\].pad",
+    "dvdd_pads\\[2\\].pad",
+    
+    "d_pads\\[0\\].pad",
+    "d_pads\\[1\\].pad",
+    "d_pads\\[2\\].pad",
+    "d_pads\\[3\\].pad",
+    "d_pads\\[4\\].pad",
+    "d_pads\\[5\\].pad",
+    "d_pads\\[6\\].pad",
+    "d_pads\\[7\\].pad",
+    "d_pads\\[8\\].pad",
+    
+    "dvss_pads\\[3\\].pad",
+    "dvdd_pads\\[3\\].pad",
+    
+    "d_pads\\[9\\].pad",
+    "d_pads\\[10\\].pad",
+]
+
+PAD_NORTH: [
+    "dvss_pads\\[10\\].pad",
+    "dvdd_pads\\[10\\].pad",
+    "dvss_pads\\[11\\].pad",
+
+    "dvss_pads\\[4\\].pad",
+    "dvdd_pads\\[4\\].pad",
+
+    "dvdd_pads\\[11\\].pad",
+    "dvss_pads\\[12\\].pad",
+    "dvdd_pads\\[12\\].pad",
+]
+
+
+PAD_WEST: [
+    "d_pads\\[11\\].pad",
+    "d_pads\\[12\\].pad",
+    "d_pads\\[13\\].pad",
+    
+    "dvss_pads\\[7\\].pad",
+    "dvdd_pads\\[7\\].pad",
+    
+    "d_pads\\[14\\].pad",
+    "d_pads\\[15\\].pad",
+    "we_pads\\[0\\].pad",
+    "we_pads\\[1\\].pad",
+    "we_pads\\[2\\].pad",
+    "we_pads\\[3\\].pad",
+    "q_pads\\[0\\].pad",
+    "q_pads\\[1\\].pad",
+
+    "dvss_pads\\[6\\].pad",
+    "dvdd_pads\\[6\\].pad",
+
+    "q_pads\\[2\\].pad",
+    "q_pads\\[3\\].pad",
+    "q_pads\\[4\\].pad",
+    "q_pads\\[5\\].pad",
+    "q_pads\\[6\\].pad",
+    "q_pads\\[7\\].pad",
+    "q_idx_pads\\[0\\].pad",
+    "q_idx_pads\\[1\\].pad",
+    "q_idx_pads\\[2\\].pad",
+
+    "dvss_pads\\[5\\].pad",
+    "dvdd_pads\\[5\\].pad",
+
+    "q_idx_pads\\[3\\].pad",
+    "q_idx_pads\\[4\\].pad",
+]
