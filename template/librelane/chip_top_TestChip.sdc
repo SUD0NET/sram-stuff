@@ -21,8 +21,9 @@ puts "\[INFO] Setting input delay to: $input_delay_value"
 
 create_clock [get_ports d32h_clk_pad] -name d32h_clk -period 50
 create_clock [get_ports port2_clk_pad] -name port2_clk -period 50
-create_clock [get_ports clk1_pad] -name clk1 -period 50
-create_clock [get_ports clk2_pad] -name clk2 -period 50
+create_clock [get_ports clk_sp_pad] -name clk1 -period 50
+create_clock [get_ports clk1_dp_pad] -name clk1 -period 50
+create_clock [get_ports clk2_dp_pad] -name clk2 -period 50
 
 puts "\[INFO] Setting clock uncertainty to: $::env(CLOCK_UNCERTAINTY_CONSTRAINT)"
 set_clock_uncertainty $::env(CLOCK_UNCERTAINTY_CONSTRAINT) {d32h_clk port2_clk clk1 clk2}

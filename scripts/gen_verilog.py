@@ -93,11 +93,12 @@ class TestChip(_wrg.Component):
             "d": _wrg.In(16),
             "we": _wrg.In(4),
 
-            "q": _wrg.Out(8),
-            "q_idx": _wrg.In(range(1 + 2 + 4 + 2*(1 + 2 + 4))),
+            "q": _wrg.Out(16),
+            "q_idx": _wrg.In(range(1 + 1 + 2 + 2*(1 + 1 + 2))),
 
-            "clk1": _wrg.In(1),
-            "clk2": _wrg.In(1),
+            "clk_sp": _wrg.In(1),
+            "clk1_dp": _wrg.In(1),
+            "clk2_dp": _wrg.In(1),
         })
         self._variant = variant
 
@@ -139,71 +140,62 @@ class TestChip(_wrg.Component):
             sp1.a.eq(self.a[:7]),
             sp1.d.eq(self.d[:8]),
             sp1.we.eq(self.we[0]),
-            sp1.clk.eq(self.clk1),
+            sp1.clk.eq(self.clk_sp),
 
             sp2.a.eq(self.a[:8]),
             sp2.d.eq(self.d),
             sp2.we.eq(self.we[:2]),
-            sp2.clk.eq(self.clk1),
+            sp2.clk.eq(self.clk_sp),
 
             sp3.a.eq(self.a),
             sp3.d.eq(_ama.Cat(self.d, d32h)),
             sp3.we.eq(self.we),
-            sp3.clk.eq(self.clk1),
+            sp3.clk.eq(self.clk_sp),
 
             dp1.a1.eq(self.a[:7]),
             dp1.d1.eq(self.d[:8]),
             dp1.we1.eq(self.we[0]),
-            dp1.clk1.eq(self.clk1),
+            dp1.clk1.eq(self.clk1_dp),
             dp1.a2.eq(a2[:7]),
             dp1.d2.eq(d2[:8]),
             dp1.we2.eq(we2[0]),
-            dp1.clk2.eq(self.clk2),
+            dp1.clk2.eq(self.clk2_dp),
 
             dp2.a1.eq(self.a[:8]),
             dp2.d1.eq(self.d),
             dp2.we1.eq(self.we[:2]),
-            dp2.clk1.eq(self.clk1),
+            dp2.clk1.eq(self.clk1_dp),
             dp2.a2.eq(a2[:8]),
             dp2.d2.eq(d2[:16]),
             dp2.we2.eq(we2[:2]),
-            dp2.clk2.eq(self.clk2),
+            dp2.clk2.eq(self.clk2_dp),
 
             dp3.a1.eq(self.a),
             dp3.d1.eq(_ama.Cat(self.d, d32h)),
             dp3.we1.eq(self.we),
-            dp3.clk1.eq(self.clk1),
+            dp3.clk1.eq(self.clk1_dp),
             dp3.a2.eq(a2),
             dp3.d2.eq(d2),
             dp3.we2.eq(we2),
-            dp3.clk2.eq(self.clk2),
+            dp3.clk2.eq(self.clk2_dp),
         )
 
         # Connect outputs of the SRAMs
         q_array = _ama.Array((
-            sp1.q,
-            sp2.q[:8],
-            sp2.q[8:],
-            sp3.q[:8],
-            sp3.q[8:16],
-            sp3.q[16:24],
-            sp3.q[24:],
+            _ama.Cat(sp1.q, _ama.Const(0, 8)),
+            sp2.q,
+            sp3.q[:16],
+            sp3.q[16:],
 
-            dp1.q1,
-            dp2.q1[:8],
-            dp2.q1[8:],
-            dp3.q1[:8],
-            dp3.q1[8:16],
-            dp3.q1[16:24],
-            dp3.q1[24:],
+            _ama.Cat(dp1.q1, _ama.Const(0, 8)),
+            dp2.q1,
+            dp3.q1[:16],
+            dp3.q1[16:],
 
-            dp1.q2,
-            dp2.q2[:8],
-            dp2.q2[8:],
-            dp3.q2[:8],
-            dp3.q2[8:16],
-            dp3.q2[16:24],
-            dp3.q2[24:],
+            _ama.Cat(dp1.q2, _ama.Const(0, 8)),
+            dp2.q2,
+            dp3.q2[:16],
+            dp3.q2[16:],
         ))
         m.d.comb += self.q.eq(q_array[self.q_idx])
 
@@ -217,6 +209,6 @@ for variant in ("", "R", "5V"):
             top, "TestChip", ports=(
                 top.a, top.d, top.we,
                 top.q, top.q_idx,
-                top.clk1, top.clk2,
+                top.clk_sp, top.clk1_dp, top.clk2_dp,
             ), emit_src=False, strip_internal_attrs=True,
         ))

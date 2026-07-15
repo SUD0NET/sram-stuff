@@ -14,10 +14,11 @@ module chip_top (
     input wire [8:0] a_pad,
     input wire [15:0] d_pad,
     input wire [3:0] we_pad,
-    output wire [7:0] q_pad,
-    input wire [4:0] q_idx_pad,
-    input wire clk1_pad,
-    input wire clk2_pad,
+    output wire [15:0] q_pad,
+    input wire [3:0] q_idx_pad,
+    input wire clk_sp_pad,
+    input wire clk1_dp_pad,
+    input wire clk2_dp_pad,
     input wire d32h_clk_pad,
     input wire port2_clk_pad
 );
@@ -27,16 +28,17 @@ module chip_top (
     wire [8:0] a;
     wire [15:0] d;
     wire [3:0] we;
-    wire [7:0] q;
-    wire [4:0] q_idx;
-    wire clk1;
-    wire clk2;
+    wire [15:0] q;
+    wire [3:0] q_idx;
+    wire clk_sp;
+    wire clk1_dp;
+    wire clk2_dp;
     wire d32h_clk;
     wire port2_clk;
 
     // We will use a half slot
-    `define NUM_DVDD_PADS 13
-    `define NUM_DVSS_PADS 13
+    `define NUM_DVDD_PADS 9
+    `define NUM_DVSS_PADS 9
 
     // Power/ground pad instances
     generate
@@ -65,6 +67,7 @@ module chip_top (
     endgenerate
 
     // clocks using Schmitt trigger
+    (* keep *)
     gf180mcu_fd_io__in_s d32h_clk_iopad (
         `ifdef USE_POWER_PINS
         .DVDD   (DVDD),
@@ -79,6 +82,7 @@ module chip_top (
         .PU     (1'b0),
         .PD     (1'b0)
     );
+    (* keep *)
     gf180mcu_fd_io__in_s port2_clk_iopad (
         `ifdef USE_POWER_PINS
         .DVDD   (DVDD),
@@ -92,6 +96,51 @@ module chip_top (
         
         .PU     (1'b0),
         .PD     (1'b0)
+    );
+    (* keep *)
+    gf180mcu_fd_io__in_s clk_sp_iopad (
+        `ifdef USE_POWER_PINS
+        .DVDD   (DVDD),
+        .DVSS   (DVSS),
+        .VDD    (VDD),
+        .VSS    (VSS),
+        `endif
+    
+        .Y      (clk_sp),
+        .PAD    (clk_sp_pad),
+    
+        .PU     (1'b0),
+        .PD     (1'b1)
+    );
+    (* keep *)
+    gf180mcu_fd_io__in_s clk1_dp_iopad (
+        `ifdef USE_POWER_PINS
+        .DVDD   (DVDD),
+        .DVSS   (DVSS),
+        .VDD    (VDD),
+        .VSS    (VSS),
+        `endif
+    
+        .Y      (clk1_dp),
+        .PAD    (clk1_dp_pad),
+    
+        .PU     (1'b0),
+        .PD     (1'b1)
+    );
+    (* keep *)
+    gf180mcu_fd_io__in_s clk2_dp_iopad (
+        `ifdef USE_POWER_PINS
+        .DVDD   (DVDD),
+        .DVSS   (DVSS),
+        .VDD    (VDD),
+        .VSS    (VSS),
+        `endif
+    
+        .Y      (clk2_dp),
+        .PAD    (clk2_dp_pad),
+    
+        .PU     (1'b0),
+        .PD     (1'b1)
     );
 
     // inputs
@@ -175,37 +224,6 @@ module chip_top (
     end
     endgenerate
 
-    (* keep *)
-    gf180mcu_fd_io__in_c clk1_iopad (
-        `ifdef USE_POWER_PINS
-        .DVDD   (DVDD),
-        .DVSS   (DVSS),
-        .VDD    (VDD),
-        .VSS    (VSS),
-        `endif
-    
-        .Y      (clk1),
-        .PAD    (clk1_pad),
-    
-        .PU     (1'b0),
-        .PD     (1'b1)
-    );
-    (* keep *)
-    gf180mcu_fd_io__in_c clk2_iopad (
-        `ifdef USE_POWER_PINS
-        .DVDD   (DVDD),
-        .DVSS   (DVSS),
-        .VDD    (VDD),
-        .VSS    (VSS),
-        `endif
-    
-        .Y      (clk2),
-        .PAD    (clk2_pad),
-    
-        .PU     (1'b0),
-        .PD     (1'b1)
-    );
-
     // outputs using bidirectional pads
     generate
     for (genvar i=0; i<$size(q); i++) begin : q_pads
@@ -239,8 +257,9 @@ module chip_top (
         .we(we),
         .q(q),
         .q_idx(q_idx),
-        .clk1(clk1),
-        .clk2(clk2),
+        .clk_sp(clk_sp),
+        .clk1_dp(clk1_dp),
+        .clk2_dp(clk2_dp),
         .d32h_clk(d32h_clk),
         .d32h_rst(1'b0),
         .port2_clk(port2_clk),
