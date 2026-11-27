@@ -1,4 +1,4 @@
-name: Build and Test
+name: test build thingy
 
 on:
   push:
@@ -13,12 +13,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@main
         with:
           extra-conf: |
-            extra-substituters = https://nix-cache.fossi-foundation.org
+            extra-substituters = https://fossi-foundation.org
             extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
 
       - name: Install uv
@@ -27,8 +29,11 @@ jobs:
           enable-cache: true
 
       - name: Run pipeline inside LibreLane devShell
+        env:
+          PDM_BUILD_SCM_VERSION: "0.1.0"
         run: |
-          nix develop ./template --accept-flake-config --command ./run_all.sh
+          export UV_PATH="$(dirname "$(which uv)")"
+          nix develop ./template --accept-flake-config --command bash -c 'export PATH="$UV_PATH:$PATH"; ./run_all.sh'
 
       - name: Upload final GDS artifacts
         uses: actions/upload-artifact@v4
