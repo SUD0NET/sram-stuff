@@ -1,0 +1,33 @@
+name: test build thing
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Enter Nix shell from template and run script
+        run: |
+          nix-shell template/shell.nix --run "./run_all.sh"
+
+      - name: Upload final GDS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-gds-files
+          path: template/librelane/runs/*/final/gds/
+          if-no-files-found: error
