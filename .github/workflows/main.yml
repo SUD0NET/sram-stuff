@@ -1,4 +1,5 @@
-name: test build thing
+name: Build and Test
+
 on:
   push:
     branches: [ main ]
@@ -15,15 +16,19 @@ jobs:
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@main
+        with:
+          extra-conf: |
+            extra-substituters = https://nix-cache.fossi-foundation.org
+            extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
 
-      - name: Enter Nix shell from template and run script
+      - name: Run pipeline inside LibreLane devShell
         run: |
-          nix-shell template/shell.nix --run "./run_all.sh"
+          nix develop ./template --accept-flake-config --command ./run_all.sh
 
       - name: Upload final GDS artifacts
         uses: actions/upload-artifact@v4
