@@ -1,4 +1,5 @@
 #!/bin/sh
+set -e
 echo "Generating SRAM views"
 mkdir -p views
 uv run scripts/gen_views.py
