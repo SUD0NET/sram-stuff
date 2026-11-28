@@ -39,5 +39,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: final-gds-files
-          path: template/librelane/runs/*/final/gds/
+          path: views
           if-no-files-found: error
